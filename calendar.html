@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Bloom – Calendar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="calendar">
+    <!-- logo bar (same on every page) -->
+    <header class="topbar"><img src="images/logo1.png" alt="TimeBloom logo"></header>
+
+    <div id="app">
+        <aside id="nav"></aside>   <!-- sidebar is built by js/common.js -->
+
+        <main id="main" class="cal-page">
+            <div class="top">
+                <h2>📅 My Calendar</h2>
+                <div class="dt" id="todayLabel"></div>
+            </div>
+
+            <section class="content-grid">
+                <div class="panel" id="calendar">
+                    <div class="calendar-header">
+                        <button onclick="changeMonth(-1)" aria-label="Previous month">❮</button>
+                        <h2 id="monthYear"></h2>
+                        <button onclick="changeMonth(1)" aria-label="Next month">❯</button>
+                    </div>
+                    <div class="calendar" id="calendarDays"></div>
+                    <button type="button" class="add-task-button" onclick="openModal()" aria-haspopup="dialog" aria-controls="taskModal">Add Task</button>
+                </div>
+
+                <div class="panel" id="tasks">
+                    <h2>All Tasks</h2>
+                    <div id="taskList"></div>
+                </div>
+            </section>
+
+            <!-- Add Task Modal -->
+            <div class="modal" id="taskModal">
+                <div class="modal-content">
+                    <h2>Create New Task</h2>
+                    <form id="taskForm">
+                        <label>Task Name</label>
+                        <input type="text" id="taskName" placeholder="Enter task name" required>
+
+                        <label>Date</label>
+                        <input type="date" id="taskDate" required>
+
+                        <label>Time</label>
+                        <input type="time" id="taskTime" required>
+
+                        <label>Duration</label>
+                        <select id="taskDuration" onchange="document.getElementById('taskCustom').hidden = this.value !== 'c'">
+                            <option value="1">1 Hour</option>
+                            <option value="2">2 Hours</option>
+                            <option value="3">3 Hours</option>
+                            <option value="4">4 Hours</option>
+                            <option value="5">5 Hours</option>
+                            <option value="c">Custom (N Hours)</option>
+                        </select>
+                        <input type="number" id="taskCustom" min="0.25" step="0.25" placeholder="Enter hours, e.g. 1.5" style="margin-top:8px" hidden>
+
+                        <div class="modal-buttons">
+                            <button type="submit">Save Task</button>
+                            <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="toast"></div>
+
+    <!-- 1) this page's code (your calendar script, connected to the project's task list) -->
+    <script>
+        let currentDate = new Date();
+        let selectedDate = getTodayDate();
+
+        function getTodayDate() {
+            const today = new Date();
+            return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        }
+
+        function fmtDuration(min) {
+            return min % 60 ? `${min} min` : `${min / 60} hour${min > 60 ? "s" : ""}`;
+        }
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById("monthYear").innerText =
+                currentDate.toLocaleString("default", { month: "long", year: "numeric" });
+            document.getElementById("todayLabel").innerText = "📅 " + new Date().toDateString();
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            const calendar = document.getElementById("calendarDays");
+            calendar.innerHTML = "";
+
+            ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(day => {
+                const div = document.createElement("div");
+                div.className = "weekday";
+                div.innerText = day;
+                calendar.appendChild(div);
+            });
+
+            for (let i = 0; i < firstDay; i++) {
+                calendar.appendChild(document.createElement("div"));
+            }
+
+            for (let day = 1; day <= totalDays; day++) {
+                const date = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+                const button = document.createElement("button");
+                button.className = "date";
+                button.innerText = day;
+                const isPastDate = date < getTodayDate();
+
+                if (date === selectedDate) button.classList.add("selected");
+                if (S.tasks.some(t => t.date === date)) button.classList.add("has-task");
+
+                if (isPastDate) {
+                    button.classList.add("past-date");
+                    button.disabled = true;
+                }
+
+                button.onclick = () => {
+                    if (isPastDate) return;
+                    selectedDate = date;
+                    renderCalendar();
+                    renderTasks();
+                };
+
+                calendar.appendChild(button);
+            }
+        }
+
+        function changeMonth(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById("taskList");
+            taskList.innerHTML = "";
+
+            if (S.tasks.length === 0) {
+                taskList.innerHTML = "<p class='empty'>No tasks created yet.</p>";
+                return;
+            }
+
+            [...S.tasks].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(task => {
+                const div = document.createElement("div");
+                div.className = "task-card" + (task.date === selectedDate ? " on-day" : "");
+
+                const title = document.createElement("span");
+                title.textContent = task.name;
+                if (task.done) title.classList.add("completed");
+
+                const details = document.createElement("small");
+                details.textContent = `${task.date} | ${f12(task.time)} | ${fmtDuration(task.dur)}`;
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = !!task.done;
+                checkbox.onchange = () => {
+                    task.done = checkbox.checked;
+                    save();
+                    renderTasks();
+                };
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "delete-task";
+                deleteButton.textContent = "🗑️";
+                deleteButton.setAttribute("aria-label", `Delete task: ${task.name}`);
+                deleteButton.onclick = () => deleteTask(task);
+
+                const actions = document.createElement("div");
+                actions.className = "task-actions";
+                actions.append(checkbox, deleteButton);
+
+                const info = document.createElement("div");
+                info.append(title, details);
+
+                div.append(info, actions);
+                taskList.appendChild(div);
+            });
+        }
+
+        function deleteTask(taskToDelete) {
+            if (!confirm(`Delete "${taskToDelete.name}"?`)) return;
+            const i = S.tasks.indexOf(taskToDelete);
+            if (i !== -1) {
+                S.tasks.splice(i, 1);
+                save();
+                renderCalendar();
+                renderTasks();
+            }
+        }
+
+        function openModal() {
+            document.getElementById("taskModal").style.display = "flex";
+            document.getElementById("taskDate").value = selectedDate;
+        }
+
+        function closeModal() {
+            document.getElementById("taskModal").style.display = "none";
+        }
+
+        document.getElementById("taskForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const taskDate = document.getElementById("taskDate").value;
+            if (taskDate < getTodayDate()) {
+                alert("Tasks cannot be assigned to past dates. Tasks can only be scheduled for today or future dates.");
+                return;
+            }
+
+            const sel = document.getElementById("taskDuration").value;
+            const hours = sel === "c" ? parseFloat(document.getElementById("taskCustom").value) : parseFloat(sel);
+            if (!hours || hours <= 0) { alert("Please enter how many hours you need."); return; }
+
+            const newTask = {
+                id: "t" + Date.now(),
+                name: document.getElementById("taskName").value,
+                desc: "",
+                date: taskDate,
+                time: document.getElementById("taskTime").value,
+                dur: Math.round(hours * 60),     // stored in minutes (used by alarm + countdown)
+                prio: "Medium",
+                cat: "Study",
+                done: false
+            };
+
+            S.tasks.push(newTask);
+            save();
+
+            selectedDate = newTask.date;
+            currentDate = new Date(selectedDate + "T00:00:00");
+
+            this.reset();
+            document.getElementById("taskCustom").hidden = true;
+            closeModal();
+            toast("✅ Task saved for " + newTask.date + " at " + f12(newTask.time));
+            renderCalendar();
+            renderTasks();
+        });
+
+        // common.js calls this to draw the page
+        window.PAGE_RENDER = function () { renderCalendar(); renderTasks(); };
+    </script>
+
+    <!-- 2) shared code: login check, sidebar, task storage, alarm + countdown -->
+    <script src="js/common.js"></script>
+</body>
+</html>

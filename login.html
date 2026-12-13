@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Bloom</title>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f6f1ff;
+        }
+        header {
+            text-align: center;
+            background-image: url('images/header.jpg');
+            background-size: cover;
+            background-position: center;
+            padding: 10px 0;
+            margin-bottom: 20px;
+        }
+        header img { height: 200px; width: auto; max-width: 100%; }
+        h2 { text-align: center; color: #894cbc; }
+
+        main {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            padding: 20px;
+            max-width: 1250px;
+            margin: 0 auto;
+        }
+        .card {
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .tabs { display: flex; justify-content: center; margin-bottom: 20px; }
+        button {
+            border-radius: 10px;
+            background-color: #894cbc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            width: 150px;
+            font-size: 16px;
+        }
+        button:hover { background-color: #6f3a9c; }
+        .tab { background-color: #d9c7ee; color: #5b2f86; }
+        .tab.active { background-color: #894cbc; color: #fff; }
+
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%;
+            margin: 5px 0;
+            border: none;
+            border-radius: 5px;
+            outline: none;
+            font-size: 15px;
+        }
+        .input-flow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid gray;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .input-flow:focus-within { border-color: #894cbc; box-shadow: 0 0 0 3px #894cbc33; }
+        .input-flow img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+
+        .eye { width: auto; margin: 0; padding: 2px 8px; background: none; color: #894cbc; font-size: 18px; flex: none; }
+        .eye:hover { background: #f0e8ff; }
+        .msg { text-align: center; min-height: 20px; font-size: 14px; margin: 6px 0; }
+        .msg.err { color: #d33; }
+        .msg.ok { color: #1a8a55; }
+        .link { color: #894cbc; text-decoration: underline; cursor: pointer; }
+
+        #left-section { flex: 1; min-width: 0; }
+        #left-section video {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: 10px;
+            box-shadow: 0 4px 14px rgba(137, 76, 188, 0.35);
+            background: #e9dcff;
+        }
+        @media (max-width: 900px) {
+            main { flex-direction: column; }
+            #left-section { width: 100%; max-width: 480px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- logo and project name -->
+    <header>
+        <img src="images/logo1.png" alt="TimeBloom logo">
+    </header>
+    <h2>Welcome to TimeBloom!</h2>
+
+    <main>
+        <!-- Login and Register Card -->
+        <section id="right-section" style="flex: none; width: 100%; max-width: 480px;">
+            <div class="card">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button type="button" class="tab active" id="tab-login" onclick="showForm('login')">Login</button>
+                    <button type="button" class="tab" id="tab-register" onclick="showForm('register')">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login" onsubmit="return doLogin(event)">
+                    <div class="input-flow">
+                        <img src="images/userimage.webp" alt="User Icon">
+                        <input type="text" id="loginUser" placeholder="Username / Email" required>
+                    </div>
+                    <div class="input-flow">
+                        <img src="images/lock.webp" alt="Lock Icon">
+                        <input type="password" id="loginPass" placeholder="Password" required>
+                        <button type="button" class="eye" onclick="togglePass('loginPass', this)" aria-label="Show password">👁️</button>
+                    </div>
+                    <div class="msg" id="loginMsg"></div>
+                    <div style="text-align:center"><button type="submit">Login →</button></div>
+                    <p style="text-align: center;">
+                        Don't have an account? <a class="link" onclick="showForm('register')" style="color:#894cbc">Register</a>
+                    </p>
+                </form>
+
+                <!-- Register Form -->
+                <form id="register" style="display: none;" onsubmit="return doRegister(event)">
+                    <div class="input-flow">
+                        <img src="images/userimage.webp" alt="User Icon">
+                        <input type="text" id="regUser" placeholder="Register Username" required>
+                    </div>
+                    <div class="input-flow">
+                        <img src="images/emailimage.webp" alt="Email Icon">
+                        <input type="email" id="regEmail" placeholder="Email" required>
+                    </div>
+                    <div class="input-flow">
+                        <img src="images/lock.webp" alt="Lock Icon">
+                        <input type="password" id="regPass" placeholder="Register Password" minlength="6" required>
+                        <button type="button" class="eye" onclick="togglePass('regPass', this)" aria-label="Show password">👁️</button>
+                    </div>
+                    <div class="input-flow">
+                        <img src="images/lock.webp" alt="Lock Icon">
+                        <input type="password" id="regPass2" placeholder="Confirm Password" required>
+                        <button type="button" class="eye" onclick="togglePass('regPass2', this)" aria-label="Show password">👁️</button>
+                    </div>
+                    <div class="msg" id="regMsg"></div>
+                    <div style="text-align:center"><button type="submit">Register →</button></div>
+                    <p style="text-align: center;">
+                        Already have an account? <a class="link" onclick="showForm('login')" style="color:#894cbc">Login</a>
+                    </p>
+                </form>
+            </div>
+        </section>
+
+        <!-- Video beside the form -->
+        <section id="left-section">
+            <video autoplay muted loop playsinline>
+                <source src="video/TimeBloom_footer.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </section>
+    </main>
+
+    <script>
+        // ---- switch between Login / Register ----
+        function showForm(name) {
+            document.getElementById('login').style.display = name === 'login' ? 'block' : 'none';
+            document.getElementById('register').style.display = name === 'register' ? 'block' : 'none';
+            document.getElementById('tab-login').classList.toggle('active', name === 'login');
+            document.getElementById('tab-register').classList.toggle('active', name === 'register');
+            document.getElementById('loginMsg').textContent = '';
+            document.getElementById('regMsg').textContent = '';
+        }
+
+        // ---- show / hide password ----
+        function togglePass(id, btn) {
+            const input = document.getElementById(id);
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.textContent = show ? '🙈' : '👁️';
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        }
+
+        // ---- temporary storage in the browser (replace with backend / MySQL later) ----
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem('timebloomUsers')) || []; }
+            catch (e) { return []; }
+        }
+        function setMsg(id, text, ok) {
+            const el = document.getElementById(id);
+            el.textContent = text;
+            el.className = 'msg ' + (ok ? 'ok' : 'err');
+        }
+
+        function doRegister(e) {
+            e.preventDefault();
+            const user = document.getElementById('regUser').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const pass = document.getElementById('regPass').value;
+            const pass2 = document.getElementById('regPass2').value;
+
+            if (pass !== pass2) return setMsg('regMsg', 'Passwords do not match', false), false;
+            const users = getUsers();
+            if (users.some(u => u.user.toLowerCase() === user.toLowerCase() || u.email === email))
+                return setMsg('regMsg', 'Username or email already registered', false), false;
+
+            users.push({ user, email, pass });
+            localStorage.setItem('timebloomUsers', JSON.stringify(users));
+            document.getElementById('register').reset();
+            showForm('login');
+            setMsg('loginMsg', 'Registered successfully! Please login.', true);
+            return false;
+        }
+
+        function doLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('loginUser').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPass').value;
+            const found = getUsers().find(u => (u.user.toLowerCase() === id || u.email === id) && u.pass === pass);
+
+            if (!found) return setMsg('loginMsg', 'Wrong username/email or password', false), false;
+            localStorage.setItem('timebloomCurrent', found.user);
+            setMsg('loginMsg', 'Welcome back, ' + found.user + '! ✅', true);
+            setTimeout(() => { window.location.href = 'home.html'; }, 600);
+            return false;
+        }
+    </script>
+</body>
+</html>
